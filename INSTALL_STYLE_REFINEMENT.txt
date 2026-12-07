@@ -1,0 +1,17 @@
+ОНОВЛЕННЯ ІНТЕРФЕЙСУ ТА ДОКУМЕНТАЦІЇ
+
+Змінено лише HTML-шаблони, статичні файли та документацію. Схема бази даних і математичні алгоритми не змінюються.
+
+1. Зупиніть сервер Django (Ctrl+C).
+2. Збережіть резервну копію db.sqlite3.
+3. Перемістіть ZIP з оновленням у папку з manage.py і виконайте:
+   Expand-Archive -LiteralPath .\competency_mvp_style_refinement_update.zip -DestinationPath . -Force
+4. Перевірте:
+   .\.venv\Scripts\python.exe manage.py check
+5. Запустіть:
+   .\.venv\Scripts\python.exe manage.py runserver 8001
+6. У браузері натисніть Ctrl+Shift+R.
+
+Старі файли static/assessment/stage*.css та stage*.js можуть залишитися після встановлення. Нові шаблони їх більше не підключають.
+
+Вимога migrate для цього пакета відсутня. Якщо проєкт ще не оновлено до версії 22, спочатку встановіть відповідні міграції попередніх випусків.

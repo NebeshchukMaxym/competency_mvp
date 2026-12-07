@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Доступ студента{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'group_detail' pk=student.group_id %}">← До навчальної групи</a>
+<div class="page-heading"><div><div class="eyebrow">КЕРУВАННЯ ОБЛІКОВИМ ЗАПИСОМ</div><h1>Кабінет: {{ student.display_name }}</h1><p class="muted">Група {{ student.group.code }} · облікові дані створює викладач.</p></div></div>
+<section class="card space-top" style="max-width:760px">
+{% if access %}
+  <h2>Обліковий запис створено</h2>
+  <p>Логін: <strong>{{ access.user.username }}</strong> · Статус:
+    {% if access.is_active %}<span class="status done">Активний</span>{% else %}<span class="status">Вимкнений</span>{% endif %}</p>
+  <p class="muted">Студент входить через стандартну сторінку входу й бачить лише власні результати. Паролі не зберігаються у відкритому вигляді та не відображаються повторно.</p>
+  <div class="actions space-top">
+    <a class="btn" href="{% url 'student_account_password' group_pk=student.group_id pk=student.pk %}">Змінити пароль</a>
+    <form method="post" action="{% url 'student_account_toggle' group_pk=student.group_id pk=student.pk %}" class="inline-form">{% csrf_token %}
+      <button class="btn" type="submit">{% if access.is_active %}Вимкнути доступ{% else %}Увімкнути доступ{% endif %}</button>
+    </form>
+  </div>
+{% else %}
+  <h2>Створити доступ до кабінету</h2>
+  <p class="muted">Для демонстрації використовуйте вигадані дані. Передавайте логін і пароль студенту лише приватно.</p>
+  <form method="post">{% csrf_token %}
+    {% for field in form %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% if field.help_text %}<p class="muted small">{{ field.help_text }}</p>{% endif %}
+      {% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</div>
+    {% endfor %}
+    {% if form.non_field_errors %}<div class="alert error">{{ form.non_field_errors }}</div>{% endif %}
+    <button class="btn btn-primary" type="submit">Створити студентський акаунт</button>
+  </form>
+{% endif %}
+</section>
+{% endblock %}

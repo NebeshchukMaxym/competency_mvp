@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% block title %}Аналіз компетенцій{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'dashboard' %}">← До панелі викладача</a>
+<div class="page-heading">
+  <div><div class="eyebrow">МЕТОДИ ПІДТРИМКИ ПРИЙНЯТТЯ РІШЕНЬ</div><h1>Аналіз компетенцій</h1>
+  <p class="muted">Налаштуйте ваги методом AHP та порівняйте результати TOPSIS, VIKOR і інтегрального індексу компетенцій.</p></div>
+</div>
+<section class="card editor wide">
+  <div class="section-head"><h2>1. Оберіть дані для аналізу</h2><span class="pill">Підготовка</span></div>
+  <form method="get" action="{% url 'analysis_create' %}">
+    {% for field in selection_form %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</div>
+    {% endfor %}
+    <button class="btn btn-primary" type="submit">Показати оцінювання</button>
+  </form>
+</section>
+{% if group and profile %}
+<section class="card space-top">
+  <div class="section-head"><h2>2. Вихідна матриця оцінок</h2><span class="pill">{{ students|length }} студентів</span></div>
+  <p class="muted small">Береться останнє завершене оцінювання кожного студента за цим профілем. Неповні чернетки не включено.</p>
+  {% if students %}<div class="table-wrap space-top"><table>
+    <thead><tr><th>Студент</th>{% for criterion in criteria %}<th>{{ criterion.name }} ({{ criterion.unit }})<small class="table-hint">{% if criterion.direction == 'benefit' %}↑ більше{% else %}↓ менше{% endif %}</small></th>{% endfor %}</tr></thead>
+    <tbody>{% for student in students %}<tr><td><strong>{{ student.name }}</strong></td>{% for value in student.scores %}<td>{{ value|floatformat:2 }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>{% endif %}
+</section>
+{% if data_warning %}<div class="alert error space-top">{{ data_warning }}</div>{% endif %}
+{% if comparison_form and not data_warning %}
+<section class="card editor wide space-top">
+  <div class="section-head"><h2>3. Експертні порівняння (AHP)</h2><span class="pill">Розрахунок</span></div>
+  <p class="muted small">Для кожної пари порівняйте важливість першого критерію щодо другого: 1 — рівні, 3 — перший помірно важливіший, 1/3 ≈ 0,333333 — другий помірно важливіший. Діапазон: 0,111111–9.</p>
+  <form method="post" action="{% url 'analysis_create' %}">
+    {% csrf_token %}
+    <input type="hidden" name="group" value="{{ group.pk }}">
+    <input type="hidden" name="profile" value="{{ profile.pk }}">
+    {% if comparison_form.non_field_errors %}<div class="alert error">{{ comparison_form.non_field_errors }}</div>{% endif %}
+    {% for field in comparison_form %}
+      <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{% if field.help_text %}<small class="table-hint">{{ field.help_text }}</small>{% endif %}
+        {% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}
+      </div>
+    {% endfor %}
+    <div class="note-box"><strong>Підказка для прикладу.</strong> Для трьох критеріїв у порядку «знання, навички, час», щоб отримати ваги приблизно 0,50 / 0,30 / 0,20, введіть значення 1,666667; 2,5; 1,5.</div>
+    {% if expert_panels %}
+      <div class="field"><label for="expert_panel">Колективний AHP (необов’язково)</label><select id="expert_panel" name="expert_panel" class="form-control"><option value="">Використати порівняння вище</option>{% for panel in expert_panels %}<option value="{{ panel.pk }}">{{ panel.title }}</option>{% endfor %}</select><small class="muted">Для обраної панелі використовуються агреговані судження мінімум двох узгоджених експертів. Ручні значення вище не застосовуються.</small></div>
+    {% endif %}
+    <div class="space-top"><button type="submit" class="btn btn-primary">Розрахувати AHP, TOPSIS та VIKOR</button></div>
+  </form>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

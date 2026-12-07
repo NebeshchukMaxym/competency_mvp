@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}{{ quiz.title }}{% endblock %}
+{% block content %}
+<a class="btn" href="{% url 'quiz_quality' quiz.pk %}">Аналіз якості запитань</a>
+<a class="back" href="{% url 'quiz_list' %}">← До банку тестів</a>
+<div class="page-heading"><div><div class="eyebrow">{% if quiz.is_published %}ОПУБЛІКОВАНО{% else %}ЧЕРНЕТКА{% endif %}</div><h1>{{ quiz.title }}</h1><p class="muted">{{ quiz.group.code }} · {{ quiz.profile.name }} (v{{ quiz.profile.version }}) · {{ quiz.criterion.name }}</p></div></div>
+<div class="detail-grid">
+  <section class="card">
+    <div class="section-head"><h2>Керування тестом</h2><span class="pill">{{ questions|length }} питань</span></div>
+    {% if quiz.description %}<p>{{ quiz.description|linebreaksbr }}</p>{% endif %}<p class="muted small">Ліміт: {% if quiz.time_limit_minutes %}{{ quiz.time_limit_minutes }} хвилин{% else %}без обмеження часу{% endif %} · порядок питань перемішується окремо для кожного студента.</p>
+    {% if not quiz.is_published %}
+    <p class="muted">Після публікації змінювати питання буде неможливо. Перевірте правильні відповіді перед запуском тесту для студентів.</p>
+    <form method="post" action="{% url 'quiz_publish' pk=quiz.pk %}">{% csrf_token %}<button class="btn btn-primary" type="submit">Опублікувати тест</button></form>
+    {% else %}
+    <p><strong>Статус:</strong> {% if quiz.is_open %}відкритий для студентів{% else %}закритий для нових спроб{% endif %}</p>
+    <form method="post" action="{% url 'quiz_toggle' pk=quiz.pk %}">{% csrf_token %}<button class="btn" type="submit">{% if quiz.is_open %}Закрити тест{% else %}Знову відкрити{% endif %}</button></form>
+    {% endif %}
+  </section>
+  <section class="card">
+    <h2>Швидка довідка</h2>
+    <div class="kpi-grid" style="grid-template-columns:1fr 1fr;gap:12px">
+      <div class="kpi-card"><span class="stat-label">Група</span><strong>{{ quiz.group.code }}</strong></div>
+      <div class="kpi-card"><span class="stat-label">Критерій</span><strong style="font-size:20px">{{ quiz.criterion.name }}</strong></div>
+      <div class="kpi-card"><span class="stat-label">Публікація</span><strong>{% if quiz.is_published %}Так{% else %}Ні{% endif %}</strong></div>
+      <div class="kpi-card"><span class="stat-label">Спроб</span><strong>{{ attempts|length }}</strong></div>
+    </div>
+  </section>
+</div>
+<section class="card space-top"><div class="section-head"><h2>Запитання</h2><span class="pill">Банк питань</span></div>
+{% for question in questions %}<div class="quiz-question"><strong>{{ forloop.counter }}. {{ question.text }}</strong><span class="pill">{{ question.get_difficulty_display }}</span><ol>{% for option in question.options %}<li>{% if forloop.counter0 == question.correct_index %}<strong>✓ {{ option }}</strong>{% else %}{{ option }}{% endif %}</li>{% endfor %}</ol>
+{% if not quiz.is_published %}<form method="post" action="{% url 'quiz_question_delete' pk=quiz.pk question_pk=question.pk %}">{% csrf_token %}<button class="btn" type="submit">Видалити питання</button></form>{% endif %}
+</div>{% empty %}<p class="empty">Немає питань. Додайте хоча б одне.</p>{% endfor %}</section>
+{% if form %}<section class="card space-top"><div class="section-head"><h2>Додати питання</h2><span class="pill">2 крок із 2</span></div><form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+<button class="btn btn-primary" type="submit">+ Додати питання</button></form></section>{% endif %}
+{% if quiz.is_published %}
+{% if expired_sessions %}<section class="card space-top"><h2>Прострочені спроби без результату</h2>
+<p class="muted small">Викладач може повторно відкрити тест студенту, який не встиг відправити відповіді. Збережені оцінки не змінюються.</p>
+{% for s in expired_sessions %}<div class="list-row no-link"><span><strong>{{ s.student.display_name }}</strong><small>Початок: {{ s.started_at|date:'d.m.Y H:i' }}</small></span>
+<form method="post" action="{% url 'quiz_reset_session' pk=quiz.pk student_pk=s.student_id %}">{% csrf_token %}<button class="btn" type="submit">Відновити доступ</button></form></div>{% endfor %}</section>{% endif %}
+<section class="card space-top"><h2>Статистика складності запитань</h2>
+<p class="muted small">Показано кількість правильних і неправильних відповідей серед завершених спроб, без імен студентів.</p>
+<div class="table-wrap"><table><thead><tr><th>Питання</th><th>Складність</th><th>Правильні</th><th>Помилки</th></tr></thead><tbody>
+{% for line in question_stats_list %}<tr><td>{{ line.question.text|truncatechars:100 }}</td><td>{{ line.question.get_difficulty_display }}</td><td>{{ line.correct }}</td><td>{{ line.wrong }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card space-top"><div class="section-head"><h2>Результати тестування</h2><span class="pill">{{ attempts|length }} студентів</span></div>
+{% if attempts %}<div class="table-wrap"><table><thead><tr><th>Студент</th><th>Правильних</th><th>Результат, %</th><th>Бал критерію</th><th>Перенесення</th></tr></thead><tbody>
+{% for a in attempts %}<tr><td>{{ a.student.display_name }}</td><td>{{ a.correct_count }}/{{ a.total_count }}</td><td>{{ a.percentage }}%</td><td>{{ a.criterion_score }} {{ quiz.criterion.unit }}</td><td>{% if a.grade_import %}<a class="link" href="{% url 'assessment_detail' pk=a.grade_import.assessment.pk %}">Оцінювання №{{ a.grade_import.assessment.pk }}</a>{% else %}Очікує{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" action="{% url 'quiz_import' pk=quiz.pk %}" class="quiz-import">{% csrf_token %}
+<p class="muted small">Передача оцінок створює нові записи, не змінюючи старі. Якщо для студента є завершене оцінювання цього профілю, інші критерії копіюються. Інакше буде створено чернетку, яку викладач повинен доповнити.</p>
+<button class="btn btn-primary" type="submit">Перенести нові результати до оцінювань</button></form>
+{% else %}<p class="empty">Студенти ще не пройшли цей тест.</p>{% endif %}</section>{% endif %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ quiz.title }} — проходження{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'my_quizzes' %}">← Мої тести</a>
+<div class="page-heading"><div><div class="eyebrow">ПРОХОДЖЕННЯ ТЕСТУ</div><h1>{{ quiz.title }}</h1><p class="muted">{{ quiz.criterion.name }} · {{ count }} питань · одна спроба</p></div></div>
+<section class="card space-top">
+{% if expires_at %}<div class="note-box"><strong>Час обмежено — {{ quiz.time_limit_minutes }} хвилин.</strong>
+<span data-quiz-deadline="{{ expires_at|date:'c' }}" aria-live="off">Триває відлік часу.</span> Сервер зафіксував початок тесту. Перезавантаження сторінки не скидає таймер.
+Відправте відповіді до {{ expires_at|date:'H:i:s' }} за київським часом.</div>{% endif %}
+<p>{{ quiz.description|linebreaksbr }}</p><p class="muted small">Виберіть одну відповідь для кожного питання. Після відправлення результат зберігається і змінити відповіді буде неможливо.</p>
+<form method="post">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<fieldset class="quiz-question"><legend><strong>{{ forloop.counter }}. {{ field.label }}</strong></legend><div class="quiz-options">{{ field }}</div>{% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</fieldset>{% endfor %}
+<button class="btn btn-primary" type="submit">Завершити тест і отримати результат</button>
+</form></section>
+{% if expires_at %}<script defer src="{% static 'assessment/quiz_timer.js' %}"></script>{% endif %}
+{% endblock %}

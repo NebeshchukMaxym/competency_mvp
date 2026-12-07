@@ -1,0 +1,14 @@
+ЕТАП 12 — порівняльна аналітика AHP / TOPSIS / VIKOR
+
+1. Зупиніть сервер Django (Ctrl+C).
+2. Створіть резервну копію db.sqlite3 та папки проєкту.
+3. Скопіюйте competency_mvp_stage12_update.zip у папку, де лежить manage.py.
+4. У PowerShell, у цій же папці:
+   Expand-Archive -LiteralPath ".\competency_mvp_stage12_update.zip" -DestinationPath . -Force
+   .\.venv\Scripts\python.exe manage.py check
+   .\.venv\Scripts\python.exe manage.py runserver 8001
+5. У браузері відкрийте http://127.0.0.1:8001/ і натисніть Ctrl+Shift+R.
+6. Відкрийте бокове меню «Порівняння методів» і виберіть аналіз.
+
+Міграції не потрібні, дані й алгоритми попередніх етапів не змінюються.
+Докладний опис: ETAP12_ONOVLENNYA.md.

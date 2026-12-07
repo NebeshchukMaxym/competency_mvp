@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}Імпорт CSV/Excel{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ЗАВАНТАЖЕННЯ ДАНИХ</div><h1>Масовий імпорт</h1><p class="muted">Завантаження нових груп, студентів, оцінювань і запитань із CSV або Excel. Існуючі записи не перезаписуються.</p></div></div>
+<div class="columns"><section class="card"><h2>Перевірити або імпортувати файл</h2><form method="post" enctype="multipart/form-data">{% csrf_token %}{% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}
+<div class="actions"><button class="btn" type="submit" name="commit" value="no">Лише перевірити</button><button class="btn btn-primary" type="submit" name="commit" value="yes">Перевірити й імпортувати</button></div></form>
+{% if summary %}<div class="alert success space-top">Структура та значення перевірені: {{ summary.count }} нових записів. Для збереження повторно завантажте файл і натисніть «Перевірити й імпортувати».</div>{% endif %}
+</section><section class="card"><h2>Формат CSV / XLSX</h2><p class="muted small">Перший рядок — точні заголовки англійською; CSV у UTF-8, роздільник кома або крапка з комою. Для XLSX — перший аркуш.</p>
+{% for name, fields in formats.items %}<p><strong>{{ name }}</strong>: <code>{% for field in fields %}{{ field }}{% if not forloop.last %}, {% endif %}{% endfor %}</code></p>{% endfor %}
+<p class="muted small">У файлі scores кожен студент/профіль має мати всі критерії, profile_id — числовий ID. Для questions correct — 1–4, difficulty — easy, medium або hard. Обмеження: 1 МБ / 500 рядків. Імпорт є атомарним.</p></section></div>
+<section class="card space-top"><h2>Останні успішні імпорти</h2><div class="table-wrap"><table><thead><tr><th>Тип</th><th>Записів</th><th>Дата</th></tr></thead><tbody>{% for item in history %}<tr><td>{{ item.kind }}</td><td>{{ item.count }}</td><td>{{ item.created_at|date:'d.m.Y H:i' }}</td></tr>{% empty %}<tr><td colspan="3">Імпортів ще немає.</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

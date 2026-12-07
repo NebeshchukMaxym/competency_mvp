@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Новий тест{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'quiz_list' %}">← До банку тестів</a>
+<div class="page-heading"><div><div class="eyebrow">НОВИЙ ТЕСТ</div><h1>Створити тест компетенцій</h1><p class="muted">Оберіть групу, профіль і критерій типу «більше — краще». Після створення тесту ви зможете додати запитання та опублікувати його для студентів.</p></div></div>
+<section class="card space-top">
+  <div class="section-head"><h2>Параметри тесту</h2><span class="pill">1 крок із 2</span></div>
+  <form method="post">{% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<p class="muted small">{{ field.help_text }}</p>{% endif %}{% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    <div class="note-box"><strong>Що буде далі?</strong> Після створення тесту відкриється сторінка додавання запитань. Там можна сформувати банк питань і лише потім опублікувати тест для проходження.</div>
+    <button class="btn btn-primary" type="submit">Створити та додати питання</button>
+  </form>
+</section>
+{% endblock %}

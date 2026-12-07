@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block title %}Мої тести{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'student_portal' %}">← Мої компетенції</a>
+<div class="page-heading"><div><div class="eyebrow">ТЕСТУВАННЯ</div><h1>Мої тести</h1><p class="muted">Тести, призначені вашій навчальній групі. На кожен тест доступна лише одна спроба.</p></div></div>
+<section class="card space-top"><div class="section-head"><h2>Доступні тести та результати</h2><span class="pill">{{ rows|length }} записів</span></div>
+{% for row in rows %}<div class="list-row"><span><strong>{{ row.quiz.title }}</strong><small>{{ row.quiz.profile.name }} · {{ row.quiz.criterion.name }}</small></span><span>{% if row.attempt %}<a class="link" href="{% url 'quiz_result' pk=row.quiz.pk %}">Мій результат: {{ row.attempt.percentage }}%</a>{% elif row.quiz.is_open %}<a class="btn btn-primary" href="{% url 'quiz_take' pk=row.quiz.pk %}">Пройти тест</a>{% else %}<span class="pill muted-pill">Закрито</span>{% endif %}</span></div>
+{% empty %}<p class="empty">Поки немає доступних тестів.</p>{% endfor %}</section>
+{% endblock %}

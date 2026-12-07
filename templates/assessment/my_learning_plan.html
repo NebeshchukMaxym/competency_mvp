@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Мій план розвитку{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'student_portal' %}">← Мої результати</a>
+<div class="page-heading"><div><div class="eyebrow">МІЙ НАВЧАЛЬНИЙ ПЛАН</div>
+<h1>Мій план розвитку</h1><p class="muted">{{ plan.name }}</p><p class="muted">План за аналізом №{{ analysis.pk }}: {{ plan.summary.message }}</p></div></div>
+<section class="card"><div class="section-head"><h2>Рекомендовані напрямки</h2><span class="pill">{{ plan.priority_items|length }} пунктів</span></div>
+{% for item in plan.priority_items %}<div class="recommendation space-top"><h3>{{ forloop.counter }}. {{ item.criterion }}</h3>
+<p>Значення {{ item.actual }} {{ item.unit }} · ціль {{ item.target }} {{ item.unit }}.</p>
+<p>{{ item.description }}</p></div>
+{% empty %}<p class="muted">Відхилень від заданих цільових порогів не виявлено або пороги не налаштовано.</p>{% endfor %}
+<p class="muted small space-top">Рекомендації автоматично сформовані за правилами, а не за порівнянням з іншими студентами.</p>
+</section>
+{% endblock %}

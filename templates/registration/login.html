@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Вхід — Компетенції{% endblock %}
+{% block content %}
+<div class="login-shell">
+<section class="login-box card">
+  <div class="eyebrow">Система оцінювання компетенцій студентів</div>
+  <h1>Вхід до системи</h1>
+  <p class="muted">Викладачі керують оцінюванням і тестуванням, студенти переглядають лише власні результати та проходять призначені тести.</p>
+  <div class="login-highlight">AHP · TOPSIS · VIKOR · Індекс компетенцій · Тестування</div>
+  {% if form.errors %}<div class="alert error">Перевірте логін і пароль.</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label for="id_username">Логін</label>{{ form.username }}
+    <label for="id_password">Пароль</label>{{ form.password }}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="btn btn-primary block" type="submit">Увійти</button>
+  </form>
+  <p class="small muted">Перший акаунт викладача можна створити командою <code>python manage.py createsuperuser</code>.</p>
+</section>
+</div>
+{% endblock %}

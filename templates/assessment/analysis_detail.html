@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Результати аналізу №{{ analysis.pk }}{% endblock %}
+{% block content %}
+<a class="btn" href="{% url 'research_report' analysis.pk %}">Дослідницький звіт</a>
+<a class="back" href="{% url 'dashboard' %}">← До панелі викладача</a>
+<div class="page-heading"><div>
+  <div class="eyebrow">ЗБЕРЕЖЕНИЙ АНАЛІЗ №{{ analysis.pk }} · {{ analysis.created_at|date:'d.m.Y H:i' }}</div>
+  <h1>Результати аналізу компетенцій</h1>
+  <p class="muted">{{ source.group_name }} · {{ source.profile_name }} (версія {{ source.profile_version }})</p>
+</div><div class="actions">
+<a class="btn btn-primary" href="{% url 'analysis_comparison' pk=analysis.pk %}">Порівняти методи</a>
+<a class="btn" href="{% url 'analysis_analytics' pk=analysis.pk %}">Аналітика і графіки</a>
+<a class="btn" href="{% url 'analysis_sensitivity' pk=analysis.pk %}">Аналіз чутливості</a>
+<a class="btn" href="{% url 'learning_plans' pk=analysis.pk %}">Навчальні плани</a>
+<a class="btn" href="{% url 'experiments' pk=analysis.pk %}">Експерименти</a>
+<a class="btn" href="{% url 'analysis_report' pk=analysis.pk %}">Звіт викладача</a>
+<a class="btn btn-primary" href="{% url 'analysis_create' %}?group={{ analysis.group_id }}&amp;profile={{ analysis.profile_id }}">Новий розрахунок</a>
+</div></div>
+{% for item in result.warnings %}<div class="alert error">{{ item }}</div>{% endfor %}
+<div class="columns">
+  <section class="card">
+    <div class="section-head"><h2>Ваги критеріїв за AHP</h2><span class="status {% if result.ahp.is_consistent %}done{% endif %}">CR = {{ result.ahp.cr|floatformat:4 }}</span></div>
+    {% for item in result.weights %}
+    <div class="chart-line"><div class="chart-head"><strong>{{ item.name }}</strong><span>{{ item.percent|floatformat:2 }}%</span></div>
+      <div class="meter"><div class="meter-fill" style="width:{{ item.percent|stringformat:'.2f' }}%"></div></div></div>
+    {% endfor %}
+    <p class="muted small space-top">{% if result.ahp.is_consistent %}Судження узгоджені за критерієм CR ≤ 0,10.{% else %}Судження мають низьку узгодженість; перегляньте порівняння.{% endif %}</p>
+  </section>
+  <section class="card">
+    <h2>Компроміс за VIKOR</h2>
+    <p class="muted">Параметр v = {{ result.vikor.v|floatformat:2 }}</p>
+    <p class="space-top"><strong>Прийнятна перевага:</strong> {% if result.vikor.acceptable_advantage %}так{% else %}ні{% endif %}</p>
+    <p><strong>Стабільність вибору:</strong> {% if result.vikor.acceptable_stability %}так{% else %}ні{% endif %}</p>
+    <p><strong>Компромісні альтернативи:</strong> {{ result.vikor.compromise_names|join:', ' }}</p>
+    <p class="muted small">Нижче значення Q є кращим. Результати VIKOR не є абсолютною оцінкою знань студента.</p>
+  </section>
+</div>
+<section class="card space-top">
+  <div class="section-head"><h2>Порівняння рейтингів та індекс компетенцій</h2><span class="pill">{{ result.students|length }} студентів</span></div>
+  <p class="muted small">Індекс, % — зважена AHP сума нормованих оцінок за фіксованими межами кожного критерію (для «менше — краще» шкалу інвертовано). На відміну від рейтингів TOPSIS/VIKOR він не залежить від оцінок інших студентів. Не є сертифікацією рівня компетентності чи доказом досягнення всіх цілей.</p>
+  <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Індекс, %</th><th>TOPSIS: C ↑</th><th>Місце</th><th>VIKOR: S</th><th>VIKOR: R</th><th>VIKOR: Q ↓</th><th>Місце</th></tr></thead>
+    <tbody>{% for row in result.students %}<tr>
+      <td><strong>{{ row.name }}</strong></td><td>{% if row.competency_score != None %}{{ row.competency_score|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ row.topsis|floatformat:4 }}</td><td>{{ row.topsis_rank }}</td>
+      <td>{{ row.vikor_s|floatformat:4 }}</td><td>{{ row.vikor_r|floatformat:4 }}</td><td>{{ row.vikor_q|floatformat:4 }}</td><td>{{ row.vikor_rank }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+</section>
+<div class="columns space-top">
+  <section class="card"><h2>TOPSIS · близькість до ідеалу</h2>
+    {% for row in result.students %}<div class="chart-line"><div class="chart-head"><span>{{ row.name }} · місце {{ row.topsis_rank }}</span><strong>{{ row.topsis|floatformat:4 }}</strong></div>
+      <div class="meter"><div class="meter-fill" style="width:{{ row.topsis_percent|stringformat:'.2f' }}%"></div></div></div>{% endfor %}
+  </section>
+  <section class="card"><h2>VIKOR · близькість до компромісу</h2>
+    <p class="muted small">Довші смуги відповідають меншому Q; порівнюйте значення в таблиці.</p>
+    {% for row in result.students %}<div class="chart-line"><div class="chart-head"><span>{{ row.name }} · місце {{ row.vikor_rank }}</span><strong>Q = {{ row.vikor_q|floatformat:4 }}</strong></div>
+      <div class="meter"><div class="meter-fill meter-alt" style="width:{{ row.vikor_percent|stringformat:'.2f' }}%"></div></div></div>{% endfor %}
+  </section>
+</div>
+<section class="card space-top"><h2>Індивідуальні рекомендації</h2>
+  <div class="columns">{% for row in result.students %}<div class="recommendation">
+    <h3>{{ row.name }}</h3>
+    {% if row.target_summary.message %}<p class="muted small">{{ row.target_summary.message }}</p>{% endif %}
+    {% if row.recommendations %}<ol class="priority-list">{% for item in row.recommendations %}<li>{{ item.description }}</li>{% endfor %}</ol>
+    {% elif not row.target_summary.message %}<p class="muted small">Відхилень від збережених порогів не виявлено. Якщо пороги не встановлено, це не доводить досягнення цілей.</p>{% endif %}
+  </div>{% endfor %}</div>
+</section>
+<section class="card space-top">
+  <h2>Відтворюваність розрахунку</h2>
+  <p class="muted small">Збережено вихідні оцінки, порядок критеріїв, напрями оптимізації, матрицю попарних порівнянь, ваги й параметр v. Зміни в подальших оцінюваннях не змінюють цей знімок.</p>
+  <div class="table-wrap space-top"><table><thead><tr><th>Студент</th>{% for criterion in source.criteria %}<th>{{ criterion.name }} · {{ criterion.unit }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for row in source.students %}<tr><td>{{ row.name }}</td>{% for value in row.scores %}<td>{{ value|floatformat:2 }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

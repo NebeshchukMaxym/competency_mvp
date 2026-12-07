@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Якість тесту: {{ quiz.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'quiz_detail' quiz.pk %}">← До тесту</a>
+<div class="page-heading"><div><div class="eyebrow">АНАЛІЗ ЯКОСТІ ТЕСТУ</div><h1>Якість тестових завдань</h1><p class="muted">{{ quiz.title }} · {{ quality.attempts }} спроб · {{ quality.count }} запитань</p></div></div>
+<div class="stats"><div class="card stat"><span class="stat-label">Виконаних спроб</span><strong>{{ quality.attempts }}</strong></div><div class="card stat"><span class="stat-label">Питань у тесті</span><strong>{{ quality.count }}</strong></div><div class="card stat"><span class="stat-label">KR-20</span><strong>{% if quality.kr20 != None %}{{ quality.kr20|floatformat:3 }}{% else %}—{% endif %}</strong></div></div>
+<div class="alert info">{{ quality.warning }} Індекс складності — частка правильних відповідей; скоригована кореляція «питання–решта тесту» оцінює розрізнення. Висновки при малих вибірках ненадійні.</div>
+<section class="card"><h2>Показники завдань</h2><div class="table-wrap"><table><thead><tr><th>Питання</th><th>Складність у банку</th><th>Правильних</th><th>Частка, %</th><th>Кореляція з рештою</th></tr></thead><tbody>
+{% for r in quality.questions %}<tr><td>{{ r.question.text|truncatechars:90 }}</td><td>{{ r.question.get_difficulty_display }}</td><td>{{ r.correct }}/{{ r.attempts }}</td><td>{% if r.facility != None %}{{ r.facility }}{% else %}—{% endif %}</td><td>{% if r.point_biserial != None %}{{ r.point_biserial }}{% else %}—{% endif %}</td></tr>{% empty %}<tr><td colspan="5">Немає питань</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted small space-top">KR-20 визначається лише за достатньої кількості спроб, двох і більше питань і ненульової дисперсії загального балу. Не слід інтерпретувати його як доказ валідності тесту.</p></section>
+{% endblock %}

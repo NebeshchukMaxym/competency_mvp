@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}Колективний AHP{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">КОЛЕКТИВНЕ ЕКСПЕРТНЕ ОЦІНЮВАННЯ</div><h1>Колективний AHP</h1><p class="muted">Запрошуйте викладачів до незалежних попарних порівнянь. Судження агрегуються геометричним середнім; попередні аналізи не змінюються.</p></div></div>
+<div class="columns"><section class="card"><h2>Мої експертні панелі</h2>
+{% for p in mine %}<a class="list-row" href="{% url 'panel_detail' p.pk %}"><span><strong>{{ p.title }}</strong><small>{{ p.profile.name }}</small></span><span class="pill">Відкрити</span></a>{% empty %}<p class="empty">Панелей поки немає.</p>{% endfor %}
+<h2 class="space-top">Панелі, до яких мене запросили</h2>
+{% for p in invited %}<a class="list-row" href="{% url 'panel_detail' p.pk %}"><span><strong>{{ p.title }}</strong><small>{{ p.profile.name }}</small></span><span class="pill">Оцінити</span></a>{% empty %}<p class="empty">Запрошень немає.</p>{% endfor %}</section>
+<section class="card"><h2>Створити панель</h2><form method="post">{% csrf_token %}{% for f in form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}{{ f.errors }}</div>{% endfor %}<button class="btn btn-primary" type="submit">Створити</button></form></section></div>
+{% endblock %}

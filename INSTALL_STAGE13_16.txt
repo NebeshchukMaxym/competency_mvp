@@ -1,0 +1,12 @@
+ОНОВЛЕННЯ 13–16 ДЛЯ competency_mvp (після етапу 12)
+
+Розпакуйте ZIP безпосередньо в папку з manage.py (без зайвої вкладеної папки).
+Обов'язково збережіть приватну копію db.sqlite3 до оновлення.
+
+PowerShell:
+Expand-Archive -LiteralPath ".\competency_mvp_stage13_16_update.zip" -DestinationPath . -Force
+.\.venv\Scripts\python.exe manage.py migrate
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py runserver 8001
+
+Докладніше: ETAP13_16_ONOVLENNYA.md

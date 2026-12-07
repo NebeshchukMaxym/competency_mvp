@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Банк тестів{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">ОЦІНЮВАННЯ ЗНАНЬ</div><h1>Тести компетенцій</h1><p class="muted">Створюйте тести, прив'язуйте їх до критеріїв і переносіть автоматично отримані бали в оцінювання компетенцій.</p></div><a href="{% url 'quiz_create' %}" class="btn btn-primary">+ Створити тест</a></div>
+<div class="hero-grid">
+  <section class="card hero-card">
+    <h2>Банк тестів</h2>
+    <p class="muted">Тут зібрані всі тести для навчальних груп, прив'язані до певних критеріїв компетентності. Після публікації студент отримує одну спробу, а викладач може перенести результат у звичайне оцінювання.</p>
+  </section>
+  <section class="card hero-card">
+    <div class="kpi-grid" style="grid-template-columns:1fr 1fr;gap:12px">
+      <div class="kpi-card"><span class="stat-label">Тестів</span><strong>{{ quizzes|length }}</strong></div>
+      <div class="kpi-card"><span class="stat-label">Можливості</span><strong style="font-size:20px">Створення й аналіз</strong></div>
+    </div>
+  </section>
+</div>
+<section class="card space-top"><div class="section-head"><h2>Список тестів</h2><span class="pill">{{ quizzes|length }} записів</span></div>
+{% if quizzes %}<div class="table-wrap"><table><thead><tr><th>Тест</th><th>Група</th><th>Критерій</th><th>Питань</th><th>Результатів</th><th>Статус</th></tr></thead><tbody>
+{% for item in quizzes %}<tr><td><a class="link" href="{% url 'quiz_detail' pk=item.pk %}">{{ item.title }}</a></td><td>{{ item.group.code }}</td><td>{{ item.criterion.name }}</td><td>{{ item.questions.count }}</td><td>{{ item.attempts.count }}</td><td>{% if not item.is_published %}<span class="pill muted-pill">Чернетка</span>{% elif item.is_open %}<span class="pill">Відкритий</span>{% else %}<span class="pill muted-pill">Закритий</span>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">Поки немає тестів. Створіть перший тест і додайте запитання.</p>{% endif %}</section>
+<section class="card space-top"><h2>Як працює модуль тестування</h2><p class="muted">1) Викладач створює тест і додає питання. 2) Після публікації студент проходить його один раз. 3) Система автоматично визначає відсоток правильних відповідей і переводить його в бал критерію. 4) Викладач переносить нові результати в оцінювання для подальшого аналізу AHP, TOPSIS та VIKOR.</p></section>
+{% endblock %}

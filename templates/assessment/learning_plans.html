@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Плани розвитку компетенцій{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'analysis_detail' pk=analysis.pk %}">← До аналізу</a>
+<div class="page-heading"><div><div class="eyebrow">ПЕРСОНАЛЬНІ РЕКОМЕНДАЦІЇ</div>
+<h1>Плани розвитку компетенцій</h1><p class="muted">Відхилення від цільових значень, нормовані за шкалою і вагами AHP. Результати відтворені зі збереженого аналізу №{{ analysis.pk }}.</p></div></div>
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+{% for row in rows %}<section class="card space-top">
+<div class="section-head"><h2>{{ row.name }}</h2><span class="pill">{% if row.index != None %}Індекс: {{ row.index|floatformat:2 }}%{% else %}Без індексу{% endif %}</span></div>
+<p class="muted">{{ row.summary.message }}</p>
+{% for item in row.priority_items %}<div class="recommendation space-top"><h3>{{ forloop.counter }}. {{ item.criterion }}</h3>
+<p><strong>Факт:</strong> {{ item.actual }} {{ item.unit }} · <strong>Ціль:</strong> {{ item.target }} {{ item.unit }} · <strong>Відхилення:</strong> {{ item.gap }} {{ item.unit }}</p>
+<p>{{ item.description }}</p></div>
+{% empty %}<p class="muted small">Немає критеріїв з відхиленнями від встановлених цілей. Якщо пороги не задані, висновків про досягнення немає.</p>{% endfor %}
+</section>{% empty %}<p class="muted">Для цього аналізу немає придатних рядків студентів.</p>{% endfor %}
+<div class="note-box">Правила визначені явно. Пріоритет = вага AHP × нормоване відхилення від цілі. Це рекомендації для навчання, не автоматична характеристика особистих здібностей.</div>
+{% endblock %}

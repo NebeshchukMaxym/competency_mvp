@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% block title %}Результат тесту{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'my_quizzes' %}">← Мої тести</a>
+<div class="page-heading"><div><div class="eyebrow">ТЕСТ ЗАВЕРШЕНО</div><h1>{{ attempt.quiz.title }}</h1><p class="muted">Дата: {{ attempt.submitted_at|date:'d.m.Y H:i' }}</p></div></div>
+<div class="stats space-top"><div class="stat card"><span class="stat-label">Правильні відповіді</span><strong>{{ attempt.correct_count }}/{{ attempt.total_count }}</strong></div><div class="stat card"><span class="stat-label">Результат тесту</span><strong>{{ attempt.percentage }}%</strong></div><div class="stat card"><span class="stat-label">Оцінка критерію</span><strong>{{ attempt.criterion_score }}</strong><small>{{ attempt.quiz.criterion.name }} · {{ attempt.quiz.criterion.unit }}</small></div></div>
+<section class="card space-top"><h2>Подальша обробка</h2><p>Результат тесту збережено. Викладач може перенести його до оцінювання компетенцій, після чого використати для AHP, TOPSIS і VIKOR. Це не загальний рейтинг і не підтвердження досягнення всіх цілей.</p></section>
+{% endblock %}

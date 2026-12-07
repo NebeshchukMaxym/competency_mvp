@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Аналітика оцінювання №{{ analysis.pk }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'analysis_detail' pk=analysis.pk %}">← До результатів аналізу</a>
+<div class="page-heading"><div>
+  <div class="eyebrow">АНАЛІТИКА · АНАЛІЗ №{{ analysis.pk }}</div>
+  <h1>Аналітика компетенцій</h1>
+  <p class="muted">{{ source.group_name }} · {{ source.profile_name }} (версія {{ source.profile_version }})</p>
+</div><div class="actions">
+  <a class="btn" href="{% url 'analysis_sensitivity' pk=analysis.pk %}">Аналіз чутливості</a>
+  <a class="btn" href="{% url 'analysis_export_xlsx' pk=analysis.pk %}">Excel (.xlsx)</a>
+  <a class="btn" href="{% url 'analysis_export_pdf' pk=analysis.pk %}">PDF</a>
+  <a class="btn btn-primary" href="{% url 'analysis_report' pk=analysis.pk %}">Звіт викладача</a>
+</div></div>
+<div class="stats">
+  <div class="card stat"><span class="stat-label">Студентів у розрахунку</span><strong>{{ analytics.student_count }}</strong><small>Незмінний знімок оцінок</small></div>
+  <div class="card stat"><span class="stat-label">Критеріїв оцінювання</span><strong>{{ analytics.criterion_count }}</strong><small>Ваги сформовано AHP</small></div>
+  <div class="card stat"><span class="stat-label">Збіг місць у рейтингах</span><strong>{{ analytics.same_rank_count }}/{{ analytics.agreement_total }}</strong><small>TOPSIS проти VIKOR</small></div>
+</div>
+<div class="columns">
+<section class="card">
+  <h2>Порівняння TOPSIS і VIKOR</h2>
+  <p class="muted small">Синій — TOPSIS C (більше — краще); зелений — 1−Q VIKOR (довший стовпчик — краще). Значення Q збережено без змін.</p>
+  <div class="comparison-chart space-top">
+    {% for student in analytics.ordered %}
+    <div class="compare-student">
+      <strong>{{ student.name }}</strong>
+      <div class="compare-chart-line"><span>TOPSIS</span><div class="meter"><div class="meter-fill" style="width:{{ student.topsis_percent|stringformat:'.2f' }}%"></div></div><b>{{ student.topsis|floatformat:4 }}</b></div>
+      <div class="compare-chart-line"><span>VIKOR</span><div class="meter"><div class="meter-fill meter-alt" style="width:{{ student.vikor_score_percent|stringformat:'.2f' }}%"></div></div><b>Q {{ student.vikor_q|floatformat:4 }}</b></div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<section class="card">
+  <h2>Профіль компетенцій · радар</h2>
+  <p class="muted small">Нормовано до 0–100% за межами кожного критерію. Для часу «менше — краще» напрям інвертовано.</p>
+  {% if analytics.has_radar %}
+  <div class="radar-chart-wrap"><canvas id="competency-radar" width="520" height="420" role="img" aria-label="Радарна діаграма компетенцій; точні значення наведено у таблиці нижче"></canvas></div>
+  <div class="radar-control" id="radar-student-controls" role="group" aria-label="Показати студентів на радарі"></div>
+  <p id="radar-status" class="muted small" aria-live="polite"></p>
+  {% else %}
+  <p class="muted small space-top">Для радарної діаграми необхідні принаймні три критерії. Результати доступні в таблиці.</p>
+  {% endif %}
+</section>
+</div>
+<section class="card space-top">
+  <h2>Порівняння позицій студентів</h2>
+  <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Місце TOPSIS</th><th>Місце VIKOR</th><th>Зміна місця (VIKOR − TOPSIS)</th></tr></thead>
+    <tbody>{% for student in analytics.ordered %}<tr>
+      <td><strong>{{ student.name }}</strong></td><td>{{ student.topsis_rank }}</td><td>{{ student.vikor_rank }}</td>
+      <td>{% if student.rank_gap > 0 %}+{% endif %}{{ student.rank_gap }}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  <p class="muted small space-top">Різниця місць не є оцінкою якості: методи використовують різні принципи ранжування, а рівні результати можуть ділити одне місце.</p>
+</section>
+<section class="card space-top">
+  <h2>Початкові оцінки та нормовані показники</h2>
+  <p class="muted small">{{ analytics.warning }}</p>
+  <div class="table-wrap space-top"><table><thead><tr><th>Студент</th>{% for criterion in source.criteria %}<th>{{ criterion.name }} ({{ criterion.unit }})</th>{% endfor %}</tr></thead>
+    <tbody>{% for student in source.students %}<tr><td>{{ student.name }}</td>{% for value in student.scores %}<td>{{ value|floatformat:2 }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+</section>
+{{ analytics|json_script:"analytics-payload" }}
+<script src="{% static 'assessment/analytics.js' %}" defer></script>
+{% endblock %}

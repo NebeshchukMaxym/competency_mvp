@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}Звіт викладача №{{ analysis.pk }}{% endblock %}
+{% block content %}
+<a class="back no-print" href="{% url 'analysis_analytics' pk=analysis.pk %}">← До аналітики</a>
+<div class="page-heading"><div>
+ <div class="eyebrow">ЗВІТ ВИКЛАДАЧА · АНАЛІЗ №{{ analysis.pk }}</div>
+ <h1>Звіт про оцінювання компетенцій</h1>
+ <p class="muted">{{ source.group_name }} · {{ source.profile_name }} (версія {{ source.profile_version }})</p>
+ <p class="muted small">Дата: {{ analysis.created_at|date:'d.m.Y H:i' }}</p>
+</div><div class="actions no-print">
+ <a class="btn" href="{% url 'analysis_export_xlsx' pk=analysis.pk %}">Завантажити Excel</a>
+ <a class="btn btn-primary" href="{% url 'analysis_export_pdf' pk=analysis.pk %}">Завантажити PDF</a>
+ <button type="button" class="btn" onclick="window.print()">Друк</button>
+</div></div>
+<div class="columns">
+<section class="card"><h2>Методика аналізу</h2>
+ <p>AHP — ваги критеріїв; TOPSIS — близькість до позитивного ідеалу; VIKOR — компромісне ранжування. Індекс, % — зважена нормована оцінка за фіксованими шкалами критеріїв.</p>
+ <p><strong>AHP CR:</strong> {{ result.ahp.cr|floatformat:4 }}</p>
+ <p><strong>VIKOR v:</strong> {{ result.vikor.v|floatformat:2 }}</p>
+ {% for weight in result.weights %}<div class="chart-line"><div class="chart-head"><span>{{ weight.name }}</span><strong>{{ weight.percent|floatformat:2 }}%</strong></div>
+  <div class="meter"><div class="meter-fill" style="width:{{ weight.percent|stringformat:'.2f' }}%"></div></div></div>{% endfor %}
+</section>
+<section class="card"><h2>Короткі висновки</h2>
+ <p>Кількість студентів: <strong>{{ analytics.student_count }}</strong></p>
+ <p>Кількість критеріїв: <strong>{{ analytics.criterion_count }}</strong></p>
+ <p>Лідер TOPSIS: <strong>{{ analytics.top_student }}</strong></p>
+ <p>Збіг місць: <strong>{{ analytics.same_rank_count }} з {{ analytics.agreement_total }}</strong></p>
+ <p>Компроміс VIKOR: <strong>{{ result.vikor.compromise_names|join:', ' }}</strong></p>
+</section></div>
+<section class="card space-top"><h2>Порівняння рейтингів</h2>
+ <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Індекс, %</th><th>TOPSIS C</th><th>Місце</th><th>VIKOR S</th><th>VIKOR R</th><th>VIKOR Q</th><th>Місце</th></tr></thead>
+ <tbody>{% for row in result.students %}<tr><td><strong>{{ row.name }}</strong></td><td>{% if row.competency_score != None %}{{ row.competency_score|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ row.topsis|floatformat:4 }}</td><td>{{ row.topsis_rank }}</td><td>{{ row.vikor_s|floatformat:4 }}</td><td>{{ row.vikor_r|floatformat:4 }}</td><td>{{ row.vikor_q|floatformat:4 }}</td><td>{{ row.vikor_rank }}</td></tr>{% endfor %}</tbody></table></div>
+ <p class="muted small space-top">У TOPSIS більше C — краще; у VIKOR менше Q — краще. TOPSIS/VIKOR залежать від набору студентів. Індекс розраховано за встановленими шкалами та вагами; він не засвідчує виконання всіх цілей.</p>
+</section>
+<section class="card space-top"><h2>Індивідуальні рекомендації</h2>
+ <div class="columns">{% for row in result.students %}<div class="recommendation"><h3>{{ row.name }}</h3>
+ {% if row.recommendations %}<ol class="priority-list">{% for item in row.recommendations %}<li>{{ item.description }}</li>{% endfor %}</ol>
+ {% else %}<p class="muted small">{{ row.target_summary.message|default:'Відхилень від цілей не виявлено або пороги не задано.' }}</p>{% endif %}</div>{% endfor %}</div>
+</section>
+<section class="card space-top"><h2>Відтворюваність</h2>
+ <p class="muted small">Звіт сформовано на підставі збереженого знімка оцінок, критеріїв, ваг і результатів аналізу №{{ analysis.pk }}. Редагування поточних даних не змінює результати цього аналізу.</p>
+</section>
+{% endblock %}

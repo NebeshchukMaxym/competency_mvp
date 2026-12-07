@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Мої результати{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><div class="eyebrow">ОСОБИСТИЙ КАБІНЕТ</div><h1>Мої компетенції</h1>
+    <p class="muted hero-subhead">{{ student.display_name }} · група {{ student.group.code }}</p></div>
+  <div class="actions"><a class="btn btn-primary" href="{% url 'my_quizzes' %}">Мої тести</a><a class="btn" href="{% url 'password_change' %}">Змінити пароль</a></div>
+</div>
+<div class="stats">
+  <div class="stat card"><span class="stat-label">Завершені оцінювання</span><strong>{{ assessment_history|length }}</strong></div>
+  <div class="stat card"><span class="stat-label">Мої результати аналізів</span><strong>{{ analysis_history|length }}</strong></div>
+  <div class="stat card"><span class="stat-label">Серії прогресу</span><strong>{{ trends|length }}</strong><small>За повторними оцінюваннями</small></div>
+</div>
+{% if recent_analysis %}
+<section class="card space-top">
+  <div class="section-head"><h2>Останній багатокритеріальний аналіз</h2><span class="pill">{{ recent_analysis.date|date:'d.m.Y H:i' }}</span></div>
+  <p class="muted">{{ recent_analysis.profile }} · версія {{ recent_analysis.version }}</p>
+  <div class="student-metrics">
+    {% if recent_analysis.competency_score != None %}<div class="stat"><span class="stat-label">Індекс за шкалами критеріїв</span><strong>{{ recent_analysis.competency_score|floatformat:2 }}%</strong><small>За вагами AHP і межами критеріїв</small></div>{% endif %}
+    <div class="stat"><span class="stat-label">TOPSIS — моє місце</span><strong>{{ recent_analysis.topsis_rank|default:'—' }}</strong><small>Коефіцієнт: {{ recent_analysis.topsis|floatformat:4|default:'—' }}</small></div>
+    <div class="stat"><span class="stat-label">VIKOR — моє місце</span><strong>{{ recent_analysis.vikor_rank|default:'—' }}</strong><small>Q: {{ recent_analysis.vikor_q|floatformat:4|default:'—' }}</small></div>
+  </div>
+  <h3>Мої рекомендації</h3>
+<p><a class="btn" href="{% url 'my_learning_plan' pk=recent_analysis.pk %}">Відкрити персональний навчальний план</a></p>
+  {% if recent_analysis.target_summary.message %}<p class="muted">{{ recent_analysis.target_summary.message }}</p>{% endif %}
+  {% if recent_analysis.recommendations %}
+    <ol class="student-recommendations">{% for item in recent_analysis.recommendations %}<li>{{ item.description }}</li>{% endfor %}</ol>
+  {% else %}<p class="muted">Для цього аналізу немає рекомендацій щодо відхилення від налаштованих цілей.</p>{% endif %}
+  <p class="muted small">TOPSIS/VIKOR — відносні рейтинги. Індекс за шкалами не залежить від інших студентів, але не підтверджує досягнення всіх цільових значень.</p>
+</section>
+{% else %}<section class="card space-top"><h2>Ще немає результатів багатокритеріального аналізу</h2><p class="muted">Після збереження викладачем аналізу з твоїм студентським записом результат з'явиться тут.</p></section>{% endif %}
+<section class="card space-top">
+  <div class="section-head"><h2>Історія моїх оцінювань</h2><span class="pill">{{ assessment_history|length }}</span></div>
+  {% for assessment in assessment_history %}
+    <div class="student-history-row"><div class="student-history-title"><strong>{{ assessment.profile }}</strong><small>{{ assessment.date|date:'d.m.Y H:i' }}</small></div>
+      <div class="table-wrap"><table><thead><tr><th>Критерій</th><th>Оцінка</th><th>Ціль</th><th>Виконано</th></tr></thead><tbody>
+      {% for line in assessment.scores %}<tr><td>{{ line.criterion }}</td><td>{{ line.value|floatformat:2 }} {{ line.unit }}</td><td>{% if line.target != None %}{{ line.target|floatformat:2 }} {{ line.unit }}{% else %}—{% endif %}</td>
+      <td>{% if line.reached == None %}Не задано{% elif line.reached %}Так{% else %}Ні{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div>
+    </div>
+  {% empty %}<p class="empty">Викладач ще не завершив жодного оцінювання.</p>{% endfor %}
+</section>
+<section class="card space-top">
+  <div class="section-head"><h2>Динаміка компетенцій</h2><span class="pill">Повторні оцінювання</span></div>
+  <p class="muted small">Показники приведено до шкали 0–100%. Для критеріїв «менше — краще» напрям інвертовано. Порівнюються лише вимірювання одного критерію в одній версії профілю.</p>
+  {% if trends %}<div class="student-progress-grid">
+    {% for trend in trends %}<div class="student-progress-chart"><h3>{{ trend.name }}</h3><canvas class="student-trend-canvas" data-trend-index="{{ forloop.counter0 }}" role="img" aria-label="Динаміка {{ trend.name }}"></canvas>
+      <p class="muted small">{{ trend.points|length }} оцінювання</p></div>{% endfor %}
+  </div>
+  {{ trends|json_script:"student-progress-data" }}
+  <script defer src="{% static 'assessment/student_progress.js' %}"></script>
+  {% else %}<p class="empty">Графіки з'являться, коли буде щонайменше два завершені оцінювання за одним критерієм тієї самої версії профілю.</p>{% endif %}
+</section>
+<section class="card space-top"><h2>Історія моїх рейтингів</h2>
+<div class="table-wrap"><table><thead><tr><th>Дата</th><th>Профіль</th><th>Індекс, %</th><th>Місце TOPSIS</th><th>Місце VIKOR</th></tr></thead><tbody>
+{% for result in analysis_history %}<tr><td>{{ result.date|date:'d.m.Y H:i' }}</td><td>{{ result.profile }} (v{{ result.version }})</td><td>{% if result.competency_score != None %}{{ result.competency_score|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ result.topsis_rank }}</td><td>{{ result.vikor_rank }}</td></tr>
+{% empty %}<tr><td colspan="5">Поки немає збережених результатів аналізу для цього студентського запису.</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}

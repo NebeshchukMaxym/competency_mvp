@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Експериментальна перевірка{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'analysis_detail' pk=analysis.pk %}">← До аналізу</a>
+<div class="page-heading"><div><div class="eyebrow">ЕКСПЕРИМЕНТАЛЬНЕ ДОСЛІДЖЕННЯ</div>
+<h1>Експеримент: стійкість рейтингів</h1>
+<p class="muted">Аналіз №{{ analysis.pk }}. Для кожного критерію вагу AHP змінено на ±10%, після чого всі ваги нормалізовано. Оцінки студентів не змінюються.</p></div>
+<a class="btn btn-primary" href="{% url 'experiments_csv' pk=analysis.pk %}">Експорт CSV</a></div>
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+{% if report %}<div class="stats"><div class="card stat"><span class="stat-label">Сценаріїв</span><strong>{{ report.total }}</strong></div>
+<div class="card stat"><span class="stat-label">Стійкість лідера TOPSIS</span><strong>{{ report.topsis_stable }}/{{ report.total }}</strong></div>
+<div class="card stat"><span class="stat-label">Стійкість лідера VIKOR Q</span><strong>{{ report.vikor_stable }}/{{ report.total }}</strong></div></div>
+<section class="card"><h2>Результати сценаріїв</h2><div class="table-wrap"><table><thead><tr><th>Критерій</th><th>Зміна</th><th>Лідер TOPSIS</th><th>Лідер VIKOR</th><th>ρ TOPSIS</th><th>ρ VIKOR</th><th>Змінили місце TOPSIS</th><th>Змінили місце VIKOR</th></tr></thead><tbody>
+{% for s in report.scenarios %}<tr><td>{{ s.criterion }}</td><td>{{ s.change }}</td><td>{% if s.topsis_same_leader %}Без змін{% else %}Змінено{% endif %}</td><td>{% if s.vikor_same_leader %}Без змін{% else %}Змінено{% endif %}</td><td>{{ s.topsis_rho|default_if_none:'—' }}</td><td>{{ s.vikor_rho|default_if_none:'—' }}</td><td>{{ s.topsis_changed }}</td><td>{{ s.vikor_changed }}</td></tr>{% endfor %}
+</tbody></table></div></section>
+{% for warning in report.warnings %}<p class="muted small space-top">{{ warning }}</p>{% endfor %}
+<p class="muted small">Дані збереженого аналізу не змінюються. Показники є описовими для конкретної групи; вони не доводять статистичної значущості.</p>{% endif %}
+{% endblock %}

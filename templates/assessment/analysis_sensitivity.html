@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Аналіз чутливості №{{ analysis.pk }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'analysis_analytics' pk=analysis.pk %}">← До аналітики</a>
+<div class="page-heading"><div>
+  <div class="eyebrow">АНАЛІЗ ЧУТЛИВОСТІ · АНАЛІЗ №{{ analysis.pk }}</div>
+  <h1>Аналіз чутливості рейтингів</h1>
+  <p class="muted">{{ source.group_name }} · {{ source.profile_name }} (версія {{ source.profile_version }})</p>
+</div><div class="actions"><a class="btn" href="{% url 'analysis_detail' pk=analysis.pk %}">Початкові результати</a>
+<a class="btn" href="{% url 'analysis_report' pk=analysis.pk %}">Звіт викладача</a></div></div>
+<div class="alert info"><strong>Без зміни вихідних даних.</strong> Аналіз використовує збережені оцінки, напрями критеріїв та ваги AHP. Експерименти не редагують історію оцінювань і не створюють новий збережений аналіз.</div>
+{% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+{% if calculated %}
+<div class="columns">
+<section class="card">
+  <h2>1. Власний сценарій ваг</h2>
+  <p class="muted small">Введіть ваги у відсотках. Їхня сума має дорівнювати 100%. Значення VIKOR v також можна змінити. Після натискання кнопки обидва рейтинги перераховуються.</p>
+  <form method="post" id="sensitivity-form" action="{% url 'analysis_sensitivity' pk=analysis.pk %}">{% csrf_token %}
+    {% for index, criterion, value in criteria_inputs %}
+      <div class="field"><label for="weight_{{ index }}">{{ criterion.name }} (%, {{ criterion.unit }})</label>
+        <input class="form-control sensitivity-weight" id="weight_{{ index }}" name="w_{{ index }}" type="number" min="0" max="100" step="0.01" required value="{{ value }}">
+      </div>
+    {% endfor %}
+    <div class="field"><label for="vikor-v">Параметр компромісу VIKOR (v)</label>
+      <input class="form-control" id="vikor-v" name="v" type="number" min="0" max="1" step="0.05" value="{{ v|stringformat:'.2f' }}" required>
+    </div>
+    <div class="field"><label for="criterion-choice">Критерій для серії експериментів</label>
+      <select class="form-control" name="criterion" id="criterion-choice">
+      {% for index, criterion, value in criteria_inputs %}
+        <option value="{{ index }}" {% if selected_index == index %}selected{% endif %}>{{ criterion.name }}</option>
+      {% endfor %}</select>
+    </div>
+    <p class="muted small" id="weight-total" aria-live="polite">Сума ваг: 100%</p>
+    <button type="submit" class="btn btn-primary space-top">Перерахувати та дослідити</button>
+  </form>
+  <p class="muted small space-top">Спочатку задано ваги з початкового AHP. Порівняння місць завжди відбувається зі збереженим аналізом №{{ analysis.pk }}.</p>
+</section>
+<section class="card">
+  <h2>2. Підсумок вибраного сценарію</h2>
+  <div class="stats sensitivity-stats">
+    <div class="stat"><span class="stat-label">Змінили місце (TOPSIS)</span><strong>{{ calculated.changed_topsis }}</strong></div>
+    <div class="stat"><span class="stat-label">Змінили місце (VIKOR)</span><strong>{{ calculated.changed_vikor }}</strong></div>
+    <div class="stat"><span class="stat-label">Збіг місць двох методів</span><strong>{{ calculated.methods_agree }}/{{ calculated.rows|length }}</strong></div>
+  </div>
+  <p class="small"><strong>TOPSIS — 1 місце:</strong> {{ calculated.top_leaders|join:', ' }}</p>
+  <p class="small"><strong>VIKOR — 1 місце за Q:</strong> {{ calculated.vikor_leaders|join:', ' }}</p>
+  <p class="small"><strong>Множина компромісних альтернатив VIKOR:</strong> {{ calculated.compromise|join:', ' }}</p>
+  <p class="muted small">Перший за Q не обов’язково є єдиним компромісним рішенням. Прийнятна перевага: {% if calculated.advantage %}так{% else %}ні{% endif %}; стабільність: {% if calculated.stability %}так{% else %}ні{% endif %}.</p>
+  {% if is_baseline %}<p class="status done space-top">Поточні параметри відповідають збереженому аналізу</p>{% endif %}
+  <div class="table-wrap space-top"><table><thead><tr><th>Студент</th><th>TOPSIS C ↑</th><th>Місце (було)</th><th>VIKOR Q ↓</th><th>Місце (було)</th></tr></thead><tbody>
+    {% for student in calculated.rows %}<tr><td><strong>{{ student.name }}</strong></td>
+      <td>{{ student.topsis|floatformat:4 }}</td><td>{{ student.topsis_rank }} ({{ student.saved_topsis_rank }})</td>
+      <td>{{ student.vikor_q|floatformat:4 }}</td><td>{{ student.vikor_rank }} ({{ student.saved_vikor_rank }})</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if calculated.warnings %}<details class="space-top"><summary class="muted small">Застереження до розрахунку</summary>{% for warning in calculated.warnings %}<p class="muted small">{{ warning }}</p>{% endfor %}</details>{% endif %}
+</section>
+</div>
+<section class="card space-top">
+  <div class="section-head"><div><h2>3. Серія експериментів: {{ experiment.criterion_name }}</h2>
+    <p class="muted small">Вага обраного критерію змінюється від 0% до 100% із кроком 5%. Решта  ваг зберігає взаємне співвідношення поточного сценарію. Інші дані та параметр v залишаються сталими.</p></div>
+    <form method="post" action="{% url 'analysis_sensitivity_csv' pk=analysis.pk %}">{% csrf_token %}
+      <input type="hidden" name="criterion" value="{{ selected_index }}">
+      <input type="hidden" name="v" value="{{ v|stringformat:'.4f' }}">
+      {% for index, criterion, value in criteria_inputs %}<input type="hidden" name="w_{{ index }}" value="{{ value }}" class="js-csv-weight" data-idx="{{ index }}">{% endfor %}
+      <button class="btn" type="submit" id="csv-download" {% if error %}disabled{% endif %}>Експорт експериментів (CSV)</button>
+    </form>
+  </div>
+  <div class="stats sensitivity-stats space-top">
+    <div class="stat"><span class="stat-label">Кількість сценаріїв</span><strong>{{ experiment.total }}</strong></div>
+    <div class="stat"><span class="stat-label">Відмінний лідер TOPSIS</span><strong>{{ experiment.top_changed_count }}/{{ experiment.total }}</strong></div>
+    <div class="stat"><span class="stat-label">Відмінний лідер VIKOR</span><strong>{{ experiment.vik_changed_count }}/{{ experiment.total }}</strong></div>
+  </div>
+  <div class="columns space-top">
+    <div><h3 class="chart-title">Місця студентів: TOPSIS</h3>
+      <canvas id="sensitivity-topsis" class="sensitivity-canvas" width="520" height="300" role="img" aria-label="Графік місць TOPSIS залежно від ваги; усі сценарії доступні в CSV"></canvas></div>
+    <div><h3 class="chart-title">Місця студентів: VIKOR</h3>
+      <canvas id="sensitivity-vikor" class="sensitivity-canvas" width="520" height="300" role="img" aria-label="Графік місць VIKOR залежно від ваги; усі сценарії доступні в CSV"></canvas></div>
+  </div>
+  <div id="sensitivity-legend" class="sensitivity-legend"></div>
+  <div class="columns space-top">
+    <div><h3 class="chart-title">Зміни першого місця TOPSIS</h3>
+      <p class="muted small">{% if experiment.topsis_transitions %}Інтервали: {{ experiment.topsis_transitions|join:', ' }}.{% else %}На сітці 5% лідер не змінювався.{% endif %}</p></div>
+    <div><h3 class="chart-title">Зміни першого місця VIKOR</h3>
+      <p class="muted small">{% if experiment.vikor_transitions %}Інтервали: {{ experiment.vikor_transitions|join:', ' }}.{% else %}На сітці 5% лідер не змінювався.{% endif %}</p></div>
+  </div>
+  <p class="muted small space-top"><strong>Примітка до дослідження:</strong> відображені інтервали є наближеними (крок 5%), а не точними межами зміни рейтингу. Місце 1 — найкраще; збіги значень можуть давати однакові місця. Цей сценарний аналіз не є абсолютною оцінкою компетенцій.</p>
+</section>
+<section class="card space-top">
+  <h2>Контрольні точки експерименту</h2>
+  <div class="table-wrap"><table><thead><tr><th>Вага критерію</th><th>1 місце TOPSIS</th><th>1 місце за VIKOR Q</th><th>Збіги місць</th></tr></thead><tbody>
+    {% for point in experiment.samples %}<tr><td>{{ point.percent }}%</td><td>{{ point.top_leaders|join:', ' }}</td>
+      <td>{{ point.vikor_leaders|join:', ' }}</td><td>{{ point.agreement }}/{{ experiment.names|length }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  <p class="muted small space-top">Для повної таблиці 21 сценарію з місцями кожного студента завантажте CSV-файл вище. Якщо ви змінили поля форми, спочатку натисніть «Перерахувати та дослідити», щоб експорт відповідав графікам. Результати можна використати як експериментальні дані дипломної роботи після перевірки методики.</p>
+</section>
+{{ experiment|json_script:'sensitivity-data' }}
+<script src="{% static 'assessment/sensitivity.js' %}" defer></script>
+{% else %}
+<div class="alert error">Неможливо виконати аналіз чутливості для цього знімка. Початковий аналіз залишився без змін.</div>
+{% endif %}
+{% endblock %}

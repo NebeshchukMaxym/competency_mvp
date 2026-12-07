@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Порівняння методів · аналіз №{{ analysis.pk }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'comparison_overview' %}">← Усі порівняння</a>
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">ПОРІВНЯННЯ МЕТОДІВ · АНАЛІЗ №{{ analysis.pk }} · {{ analysis.created_at|date:'d.m.Y H:i' }}</div>
+    <h1>Порівняння методів оцінювання</h1>
+    <p class="muted">{{ analysis.group.code }} · {{ analysis.profile.name }} · версія {{ analysis.profile.version }}</p>
+    <p class="muted small">Усі показники отримано зі збереженого знімка аналізу №{{ analysis.pk }}. Оцінювання студентів не змінюються.</p>
+  </div>
+  <div class="actions"><a class="btn" href="{% url 'analysis_detail' pk=analysis.pk %}">Результати</a>{% if report %}<a class="btn btn-primary" href="{% url 'comparison_csv' pk=analysis.pk %}">Експорт CSV</a>{% endif %}</div>
+</div>
+{% if error %}<div class="alert error">{{ error }}</div>{% else %}
+<div class="comparison-metrics">
+  <div class="card comparison-kpi"><span class="stat-label">Студентів</span><strong>{{ report.count }}</strong><small>У збереженому аналізі</small></div>
+  <div class="card comparison-kpi"><span class="stat-label">Повні 3 показники</span><strong>{{ report.complete_count }}</strong><small>Для прямого зіставлення</small></div>
+  <div class="card comparison-kpi"><span class="stat-label">Розбіжності місць</span><strong>{{ report.discrepancy_count }}</strong><small>Хоча б два різні місця</small></div>
+  <div class="card comparison-kpi"><span class="stat-label">Узгодженість AHP (CR)</span><strong>{% if report.ahp_cr != None %}{{ report.ahp_cr|floatformat:4 }}{% else %}—{% endif %}</strong><small>{% if report.ahp_cr == None %}Немає даних{% elif report.ahp_ok %}Матриця узгоджена{% else %}Перевірте експертні оцінки{% endif %}</small></div>
+</div>
+{% for warning in report.warnings %}<div class="alert info space-top" role="note">{{ warning }}</div>{% endfor %}
+<section class="card space-top">
+  <div class="section-head"><h2>Місця студентів за методами</h2><span class="pill">1 — найкраще місце</span></div>
+  <p class="muted small">Лінії поєднують місця одного студента. Перетини можуть вказувати на перестановку порядку. Натисніть ім’я у легенді, щоб виділити студента. Графік — допоміжний; точні значення наведено нижче.</p>
+  <div class="comparison-viz" id="comparison-viz" role="img" aria-label="Порівняння місць студентів за індексом компетенцій, TOPSIS і VIKOR"></div>
+  <div class="comparison-legend" id="comparison-legend" aria-label="Позначення студентів"></div>
+  {% if report.chart_truncated %}<p class="muted small">Для читабельності графіка показано перші 25 студентів. Таблиця охоплює всіх.</p>{% endif %}
+  {{ report.chart_data|json_script:'comparison-stage12-data' }}
+  <script defer src="{% static 'assessment/comparison_chart.js' %}"></script>
+</section>
+<section class="card space-top">
+  <div class="section-head"><h2>Точні значення й місця</h2><span class="pill">{{ report.count }} студентів</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Індекс, %</th><th>Місце</th><th>TOPSIS C ↑</th><th>Місце</th><th>VIKOR Q ↓</th><th>Місце</th></tr></thead><tbody>
+    {% for row in report.rows %}<tr>
+      <td><strong>{{ row.name }}</strong></td>
+      <td>{% if row.index != None %}{{ row.index|floatformat:2 }}{% else %}—{% endif %}</td>
+      <td>{% if row.index_rank != None %}{{ row.index_rank }}{% else %}—{% endif %}</td>
+      <td>{% if row.topsis != None %}{{ row.topsis|floatformat:4 }}{% else %}—{% endif %}</td>
+      <td>{% if row.topsis_rank != None %}{{ row.topsis_rank }}{% else %}—{% endif %}</td>
+      <td>{% if row.vikor != None %}{{ row.vikor|floatformat:4 }}{% else %}—{% endif %}</td>
+      <td>{% if row.vikor_rank != None %}{{ row.vikor_rank }}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}
+  </tbody></table></div>
+</section>
+<section class="card space-top">
+  <h2>Узгодженість рейтингів: коефіцієнт Спірмена</h2>
+  <p class="muted small">ρ обчислено як кореляцію середніх місць (із корекцією зв'язок / ties) тільки за спільними студентами для кожної пари методів. Значення −1 означає протилежний порядок, +1 — однаковий. Показник описовий і не є оцінкою статистичної значущості.</p>
+  <div class="comparison-pairs">
+  {% for pair in report.pairs %}
+    <article class="comparison-pair">
+      <div class="comparison-pair-head"><strong>{{ pair.left }} ↔ {{ pair.right }}</strong><span class="pill">n = {{ pair.n }}</span></div>
+      <div class="comparison-rho">{% if pair.rho != None %}{{ pair.rho|floatformat:4 }}{% else %}—{% endif %}<small>ρ Спірмена</small></div>
+      <p class="muted small">{{ pair.status }}</p>
+      <div class="comparison-pair-foot"><span>Протилежних пар: <strong>{{ pair.reversals }}</strong></span><span>Зі зв'язкою: <strong>{{ pair.ties }}</strong></span><span>Усього пар: <strong>{{ pair.pairs }}</strong></span></div>
+    </article>
+  {% endfor %}
+  </div>
+</section>
+<section class="card space-top">
+  <div class="section-head"><h2>Лідери та розбіжності</h2><span class="pill">За збереженими результатами</span></div>
+  <div class="comparison-method-list">
+    {% for method in report.methods %}<div><strong>{{ method.label }}</strong><p class="muted small">Перше місце: {{ method.leader_text }}</p><p class="muted small">Доступних оцінок: {{ method.count }}</p></div>{% endfor %}
+  </div>
+  {% if report.discrepancies %}
+    <h3 class="space-top">Студенти з різними місцями</h3>
+    <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Індекс</th><th>TOPSIS</th><th>VIKOR</th><th>Розмах місць</th></tr></thead><tbody>
+      {% for row in report.discrepancies %}<tr><td>{{ row.name }}</td>
+        <td>{{ row.index_rank|default_if_none:'—' }}</td><td>{{ row.topsis_rank|default_if_none:'—' }}</td><td>{{ row.vikor_rank|default_if_none:'—' }}</td><td>{{ row.spread }}</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if report.discrepancy_count > 40 %}<p class="muted small">Показані 40 найбільших розбіжностей. У CSV включено всіх студентів.</p>{% endif %}
+  {% else %}<p class="muted small">Серед доступних результатів немає студентів із різними місцями між методами.</p>{% endif %}
+</section>
+<section class="card space-top">
+  <h2>Висновок для експериментального розділу</h2>
+  <div class="comparison-conclusion"><p>{{ report.conclusion }}</p></div>
+  <p class="muted small">Відмінності можуть виникати через різні принципи нормування та агрегування показників. Для встановлення конкретної причини дослідіть вихідні оцінки, ваги AHP і аналіз чутливості. VIKOR може повернути множину компромісних альтернатив, навіть коли має єдиний перший рядок у таблиці Q.</p>
+  <div class="actions"><a class="btn" href="{% url 'analysis_sensitivity' pk=analysis.pk %}">Дослідити чутливість</a><a class="btn" href="{% url 'analysis_analytics' pk=analysis.pk %}">Інші графіки</a></div>
+</section>
+{% endif %}
+{% endblock %}

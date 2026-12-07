@@ -1,0 +1,4 @@
+group_code,student_code,profile_id,criterion_name,value
+TEST26,DEMO001,1,Теоретичні знання,85.00
+TEST26,DEMO001,1,Практичні навички,80.00
+TEST26,DEMO001,1,Час виконання завдання,30.00

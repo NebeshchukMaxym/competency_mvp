@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% block title %}Панель викладача{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">НАВЧАЛЬНА АНАЛІТИКА</div>
+    <h1>Панель викладача</h1>
+    <p class="muted hero-subhead">Керуйте групами, профілями компетенцій, оцінюваннями, тестуванням і багатокритеріальним аналізом у єдиному робочому просторі.</p>
+    <div class="info-strip">
+      <span class="info-token">AHP — ваги критеріїв</span>
+      <span class="info-token">TOPSIS — рейтинг близькості</span>
+      <span class="info-token">VIKOR — компромісне рішення</span>
+    </div>
+  </div>
+  <div class="actions">
+    <a class="btn" href="{% url 'quiz_list' %}">Тестування студентів</a>
+    <a class="btn" href="{% url 'comparison_overview' %}">Порівняння методів</a>
+    <a class="btn" href="{% url 'analysis_create' %}">Аналіз компетенцій</a>
+    <a class="btn btn-primary" href="{% url 'assessment_create' %}">+ Нове оцінювання</a>
+  </div>
+</div>
+<div class="stats">
+  <div class="stat card"><span class="stat-label">Навчальні групи</span><strong>{{ groups|length }}</strong><small>Активні та архівні записи</small></div>
+  <div class="stat card"><span class="stat-label">Профілі компетенцій</span><strong>{{ profiles|length }}</strong><small>Готові набори критеріїв</small></div>
+  <div class="stat card"><span class="stat-label">Останні оцінювання</span><strong>{{ assessments|length }}</strong><small>До 8 останніх записів</small></div>
+</div>
+<div class="dashboard-analytics">
+  <section class="card analytics-card">
+    <div class="section-head analytics-head">
+      <div><div class="eyebrow subtle-eyebrow">АНАЛІТИКА КОМПЕТЕНЦІЙ</div><h2>Останній аналіз студентів</h2>
+      {% if latest_analysis %}<p class="muted small">{{ latest_analysis.group.code }} · {{ latest_analysis.profile.name }} · {{ latest_analysis.created_at|date:'d.m.Y' }}</p>{% endif %}</div>
+      {% if latest_analysis %}<a class="link" href="{% url 'analysis_detail' pk=latest_analysis.pk %}">Повний результат →</a>{% endif %}
+    </div>
+    {% if chart_rows %}
+      <div class="chart-tabs" role="group" aria-label="Метод оцінювання">
+        <button type="button" class="chart-tab is-selected" data-chart-method="index" aria-pressed="true">Індекс, %</button>
+        <button type="button" class="chart-tab" data-chart-method="topsis" aria-pressed="false">TOPSIS</button>
+        <button type="button" class="chart-tab" data-chart-method="vikor" aria-pressed="false">VIKOR</button>
+      </div>
+      <p class="muted small chart-caption" data-chart-caption>Індекс компетенцій за нормованими шкалами критеріїв.</p>
+      <div class="ranking-graphic"><canvas id="ranking-chart" role="img" aria-label="Порівняння показників студентів" height="260"></canvas></div>
+      <details class="chart-data-details"><summary>Показати точні значення</summary>
+        <div class="table-wrap"><table><thead><tr><th>Студент</th><th>Індекс, %</th><th>TOPSIS C</th><th>VIKOR Q</th></tr></thead><tbody>
+        {% for row in chart_rows %}<tr><td>{{ row.name }}</td><td>{% if row.index != None %}{{ row.index|floatformat:2 }}{% else %}—{% endif %}</td><td>{% if row.topsis != None %}{{ row.topsis|floatformat:2 }}%{% else %}—{% endif %}</td><td>{% if row.vikor_q != None %}{{ row.vikor_q|floatformat:4 }}{% else %}—{% endif %}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </details>
+      {{ chart_rows|json_script:"dashboard-chart-data" }}
+      {% load static %}<script defer src="{% static 'assessment/dashboard_charts.js' %}"></script>
+    {% else %}<div class="empty-chart"><span class="empty-chart-symbol" aria-hidden="true">▥</span><p>Ще немає даних для графіка. Створи аналіз за AHP, TOPSIS і VIKOR — його результати з'являться тут.</p><a class="btn" href="{% url 'analysis_create' %}">Створити аналіз</a></div>{% endif %}
+  </section>
+  <section class="card status-card">
+    <div class="section-head"><div><div class="eyebrow subtle-eyebrow">СТАН ОЦІНЮВАНЬ</div><h2>Огляд записів</h2></div></div>
+    <p class="muted small">Показано всі оцінювання викладача, а не тільки останні в таблиці.</p>
+    <div class="status-visual" role="group" aria-label="Кількість завершених оцінювань і чернеток">
+      <div class="status-number"><strong>{{ complete_count }}</strong><span>Завершено</span></div>
+      <div class="status-number"><strong>{{ draft_count }}</strong><span>Чернетки</span></div>
+    </div>
+    <div class="status-bar" aria-hidden="true">
+      {% if complete_count or draft_count %}
+        <div class="status-bar-done" style="flex:{{ complete_count }}"></div>
+        <div class="status-bar-draft" style="flex:{{ draft_count }}"></div>
+      {% else %}<div class="status-bar-empty"></div>{% endif %}
+    </div>
+    <div class="status-legend"><span><i class="legend-dot legend-done"></i>Завершено</span><span><i class="legend-dot legend-draft"></i>Чернетки</span></div>
+    <div class="status-guide"><strong>Що далі?</strong><p>Після завершення оцінювань можна порівнювати студентів за вагами AHP, методами TOPSIS і VIKOR.</p><a class="link" href="{% url 'analysis_create' %}">Перейти до аналізу →</a></div>
+  </section>
+</div>
+<div class="columns">
+  <section class="card">
+    <div class="section-head"><h2>Навчальні групи</h2><a class="link" href="{% url 'group_create' %}">+ Додати</a></div>
+    {% for group in groups %}
+      <a class="list-row" href="{% url 'group_detail' pk=group.pk %}"><span><strong>{{ group.code }}</strong><small>{{ group.name }}</small></span><span class="pill">{{ group.students.count }} студентів</span></a>
+    {% empty %}<p class="empty">Груп поки немає. Створіть першу навчальну групу.</p>{% endfor %}
+  </section>
+  <section class="card">
+    <div class="section-head"><h2>Профілі компетенцій</h2><a class="link" href="{% url 'profile_create' %}">+ Додати</a></div>
+    {% for profile in profiles %}
+      <a class="list-row" href="{% url 'profile_detail' pk=profile.pk %}"><span><strong>{{ profile.name }}</strong><small>{{ profile.discipline }}</small></span><span class="pill">{{ profile.criteria.count }} критеріїв</span></a>
+    {% empty %}<p class="empty">Створіть профіль і додайте критерії.</p>{% endfor %}
+  </section>
+</div>
+{% if archived_groups %}
+<details class="card space-top">
+  <summary class="archive-summary">Архів навчальних груп ({{ archived_groups|length }})</summary>
+  <p class="muted small">Архівні групи недоступні для нових оцінювань, але їхні результати залишаються в історії.</p>
+  {% for group in archived_groups %}
+    <a href="{% url 'group_detail' pk=group.pk %}" class="list-row"><span><strong>{{ group.code }}</strong><small>{{ group.name }}</small></span><span class="pill muted-pill">В архіві</span></a>
+  {% endfor %}
+</details>
+{% endif %}
+<section class="card space-top">
+  <div class="section-head"><h2>Нещодавні оцінювання</h2><span class="pill">Введення даних</span></div>
+  {% if assessments %}<div class="table-wrap"><table><thead><tr><th>Студент</th><th>Профіль</th><th>Стан</th><th>Дата</th><th></th></tr></thead><tbody>
+  {% for item in assessments %}<tr><td>{{ item.student.display_name }}</td><td>{{ item.profile.name }}</td><td><span class="status {% if item.status == 'completed' %}done{% endif %}">{{ item.get_status_display }}</span></td><td>{{ item.created_at|date:'d.m.Y H:i' }}</td><td><a class="link" href="{% url 'assessment_detail' pk=item.pk %}">Відкрити</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">Поки немає оцінювань. Спочатку створіть групу, студентів і профіль із критеріями.</p>{% endif %}
+</section>
+<section class="card space-top">
+  <div class="section-head"><h2>Збережені аналізи</h2><a class="link" href="{% url 'analysis_create' %}">+ Новий аналіз</a></div>
+  {% if analyses %}<div class="table-wrap"><table><thead><tr><th>Група</th><th>Профіль</th><th>Дата</th><th></th></tr></thead><tbody>
+  {% for item in analyses %}<tr><td>{{ item.group.code }}</td><td>{{ item.profile.name }}</td><td>{{ item.created_at|date:'d.m.Y H:i' }}</td><td><a class="link" href="{% url 'analysis_detail' pk=item.pk %}">Результат</a> ·
+<a class="link" href="{% url 'analysis_analytics' pk=item.pk %}">Графіки</a> ·
+<a class="link" href="{% url 'analysis_sensitivity' pk=item.pk %}">Чутливість</a> ·
+<a class="link" href="{% url 'analysis_comparison' pk=item.pk %}">Порівняння</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<p class="empty">Ще немає розрахунків. Оберіть групу та профіль, потім запустіть AHP, TOPSIS і VIKOR.</p>{% endif %}
+</section>
+{% endblock %}

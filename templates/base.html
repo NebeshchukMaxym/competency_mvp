@@ -1,0 +1,89 @@
+{% load static %}
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142849">
+  <title>{% block title %}Система оцінювання компетенцій{% endblock %}</title>
+  <script>try {var t=localStorage.getItem('competency-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;} catch(e) {}</script>
+  <link rel="stylesheet" href="{% static 'assessment/style.css' %}">
+  <link rel="stylesheet" href="{% static 'assessment/layout.css' %}">
+  <link rel="stylesheet" href="{% static 'assessment/comparison.css' %}">
+  <script defer src="{% static 'assessment/app_shell.js' %}"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <symbol id="icon-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></symbol>
+  <symbol id="icon-analysis" viewBox="0 0 24 24"><path d="M3 19h18M5 15l5-5 4 3 5-7"/><circle cx="5" cy="15" r="1"/><circle cx="10" cy="10" r="1"/><circle cx="14" cy="13" r="1"/><circle cx="19" cy="6" r="1"/></symbol>
+  <symbol id="icon-tests" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 1.5L12 8M14 9h3M8 16h9"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="icon-groups" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 20v-2a5.5 5.5 0 0 1 11 0v2M17 5a3 3 0 0 1 0 6M19 20v-2a5 5 0 0 0-3-4.6"/></symbol>
+  <symbol id="icon-profile" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+</svg>
+<a class="skip-link" href="#main-content">Перейти до основного вмісту</a>
+<div class="app-shell">
+  <button class="sidebar-backdrop" type="button" aria-label="Закрити меню" data-sidebar-close tabindex="-1"></button>
+  <aside class="app-sidebar" id="app-sidebar" aria-label="Бічне меню">
+    <div class="sidebar-head">
+      <a class="sidebar-brand" href="{% if user.is_authenticated and user.student_access %}{% url 'student_portal' %}{% else %}{% url 'dashboard' %}{% endif %}">
+        <span class="brand-icon" aria-hidden="true">◈</span>
+        <span>Компетенції<small>Система підтримки рішень</small></span>
+      </a>
+      <button class="sidebar-close" type="button" data-sidebar-close aria-label="Закрити меню">×</button>
+    </div>
+    <div class="sidebar-label">РОБОЧИЙ ПРОСТІР</div>
+    <nav class="sidebar-nav" aria-label="Розділи системи">
+      {% if user.is_authenticated %}
+        {% if user.student_access %}
+          <a href="{% url 'student_portal' %}" {% if request.resolver_match.url_name == 'student_portal' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-dashboard"/></svg> Мої компетенції</a>
+          <a href="{% url 'my_quizzes' %}" {% if request.resolver_match.url_name == 'my_quizzes' or request.resolver_match.url_name == 'quiz_take' or request.resolver_match.url_name == 'quiz_result' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-tests"/></svg> Мої тести</a>
+        {% else %}
+          <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-dashboard"/></svg> Огляд системи</a>
+          <a href="{% url 'analysis_create' %}" {% if request.resolver_match.url_name == 'analysis_create' or request.resolver_match.url_name == 'analysis_detail' or request.resolver_match.url_name == 'analysis_analytics' or request.resolver_match.url_name == 'analysis_sensitivity' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-analysis"/></svg> Аналіз компетенцій</a>
+          <a href="{% url 'comparison_overview' %}" {% if request.resolver_match.url_name == 'comparison_overview' or request.resolver_match.url_name == 'analysis_comparison' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-analysis"/></svg> Порівняння методів</a>
+          <a href="{% url 'expert_panels' %}"><svg class="nav-icon" aria-hidden="true"><use href="#icon-profile"/></svg> Колективний AHP</a>
+          <a href="{% url 'group_comparison' %}"><svg class="nav-icon" aria-hidden="true"><use href="#icon-groups"/></svg> Порівняння груп</a>
+          <a href="{% url 'data_import' %}"><svg class="nav-icon" aria-hidden="true"><use href="#icon-plus"/></svg> Імпорт CSV/Excel</a>
+          <a href="{% url 'audit_log' %}" {% if request.resolver_match.url_name == 'audit_log' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-profile"/></svg> Журнал дій</a>
+          <a href="{% url 'quiz_list' %}" {% if request.resolver_match.url_name == 'quiz_list' or request.resolver_match.url_name == 'quiz_create' or request.resolver_match.url_name == 'quiz_detail' %}aria-current="page" class="is-active"{% endif %}><svg class="nav-icon" aria-hidden="true"><use href="#icon-tests"/></svg> Тестування</a>
+          <div class="sidebar-label sidebar-label-inner">ШВИДКІ ДІЇ</div>
+          <a href="{% url 'assessment_create' %}"><svg class="nav-icon" aria-hidden="true"><use href="#icon-plus"/></svg> Нове оцінювання</a>
+          <a href="{% url 'group_create' %}"><svg class="nav-icon" aria-hidden="true"><use href="#icon-groups"/></svg> Додати групу</a>
+          <a href="{% url 'profile_create' %}"><svg class="nav-icon" aria-hidden="true"><use href="#icon-profile"/></svg> Новий профіль</a>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'login' %}" class="is-active"><span aria-hidden="true" class="nav-icon">↪</span> Вхід до системи</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="sidebar-info"><span class="sidebar-info-mark" aria-hidden="true">◈</span><div><strong>Оцінювання компетенцій</strong><small>Аналітика й тестування</small></div></div>
+      <p>Інтелектуальне оцінювання компетенцій на основі AHP, TOPSIS і VIKOR</p>
+    </div>
+  </aside>
+  <div class="app-page">
+    <header class="topbar">
+      <div class="container topbar-inner">
+        <div class="topbar-leading">
+          <button class="icon-btn mobile-menu-btn" type="button" data-sidebar-toggle aria-label="Відкрити меню" aria-controls="app-sidebar" aria-expanded="false">☰</button>
+          <span class="topbar-context"><strong>Компетенції</strong><small>Інформаційна система підтримки рішень</small></span>
+        </div>
+        <div class="topbar-tools">
+          <button class="theme-switch" type="button" data-theme-toggle aria-pressed="false" aria-label="Увімкнути темну тему"><span class="theme-symbol" aria-hidden="true">☾</span><span class="theme-text">Темна тема</span></button>
+          {% if user.is_authenticated %}
+            <span class="user-pill" title="Поточний користувач">{{ user.username }}</span>
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" class="text-button">Вийти</button></form>
+          {% endif %}
+        </div>
+      </div>
+    </header>
+    <main class="container main-content" id="main-content" tabindex="-1">
+      {% if messages %}{% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+      {% block content %}{% endblock %}
+    </main>
+    <footer class="container footer">Інформаційна система оцінювання компетенцій</footer>
+  </div>
+</div>
+</body>
+</html>

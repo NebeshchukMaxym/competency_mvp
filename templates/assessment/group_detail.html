@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Група {{ group.code }}{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard' %}" class="back">← До панелі</a>
+<div class="page-heading">
+  <div><div class="eyebrow">НАВЧАЛЬНА ГРУПА</div><h1>{{ group.code }} {% if group.is_archived %}<span class="pill muted-pill">В архіві</span>{% endif %}</h1><p class="muted">{{ group.name }}</p></div>
+  <div class="actions">
+    <a class="btn" href="{% url 'group_edit' pk=group.pk %}">Редагувати групу</a>
+    <form class="inline-form" method="post" action="{% url 'group_archive_toggle' pk=group.pk %}">{% csrf_token %}
+      <button type="submit" class="btn">{% if group.is_archived %}Відновити групу{% else %}Архівувати групу{% endif %}</button>
+    </form>
+  </div>
+</div>
+{% if group.is_archived %}<div class="alert info">Група перебуває в архіві. Нові оцінювання для її студентів недоступні; попередні записи не видалено.</div>{% endif %}
+<div class="columns">
+  <section class="card"><div class="section-head"><h2>Студенти</h2><span class="pill">{{ group.students.count }} записів</span></div>
+    {% for student in group.students.all %}
+      <div class="list-row no-link student-row">
+        <span><strong>{{ student.display_name }} {% if student.is_archived %}<span class="pill muted-pill">В архіві</span>{% endif %}</strong><small>Код: {{ student.code }}</small></span>
+        <span class="row-actions">
+          <a class="link" href="{% url 'student_account' group_pk=group.pk pk=student.pk %}">Кабінет</a>
+          <a class="link" href="{% url 'student_edit' group_pk=group.pk pk=student.pk %}">Редагувати</a>
+          <form method="post" class="inline-form" action="{% url 'student_archive_toggle' group_pk=group.pk pk=student.pk %}">{% csrf_token %}
+            <button type="submit" class="text-button">{% if student.is_archived %}Відновити{% else %}В архів{% endif %}</button>
+          </form>
+        </span>
+      </div>
+    {% empty %}<p class="empty">Студентів поки немає.</p>{% endfor %}
+    <p class="muted small space-top">Архівування не видаляє студентів, їхні оцінки та історію аналізів.</p>
+  </section>
+  <section class="card"><h2>Додати студента</h2>
+    {% if group.is_archived %}<p class="muted">Спочатку відновіть групу з архіву.</p>
+    {% else %}
+      <form method="post">{% csrf_token %}{% if form.non_field_errors %}<div class="alert error">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+      <button class="btn btn-primary" type="submit">+ Додати студента</button></form>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

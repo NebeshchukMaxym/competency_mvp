@@ -1,0 +1,21 @@
+ЕТАПИ 17–22 — ВСТАНОВЛЕННЯ НА ВЕРСІЮ 16
+
+1. Зупини Django (Ctrl+C). Зроби резервну копію db.sqlite3.
+2. Розмісти competency_mvp_stage17_22_update.zip біля manage.py.
+3. У терміналі PowerShell тієї самої папки виконай:
+   Expand-Archive -LiteralPath '.\competency_mvp_stage17_22_update.zip' -DestinationPath . -Force
+4. Встанови залежності (для Excel додається openpyxl):
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+5. ОБОВ'ЯЗКОВО застосуй міграцію 0007:
+   .\.venv\Scripts\python.exe manage.py migrate
+6. Перевір:
+   .\.venv\Scripts\python.exe manage.py check
+   .\.venv\Scripts\python.exe manage.py test assessment
+7. Запусти:
+   .\.venv\Scripts\python.exe manage.py runserver 8001
+8. Відкрий http://127.0.0.1:8001/ та Ctrl+Shift+R.
+
+Файли архіву мають прямі шляхи assessment/, templates/, docs/,
+і НЕ містять зовнішньої папки competency_mvp. Не видаляй свою базу db.sqlite3.
+
+Детальний опис: ETAP17_22_ONOVLENNYA.md

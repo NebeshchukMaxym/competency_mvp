@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Колективний AHP: {{ panel.title }}{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'expert_panels' %}">← Експертні панелі</a>
+<div class="page-heading"><div><div class="eyebrow">ЕКСПЕРТНА ПАНЕЛЬ · AHP</div><h1>{{ panel.title }}</h1><p class="muted">Профіль {{ panel.profile.name }} · {{ panel.criteria_snapshot|length }} критеріїв</p></div></div>
+{% if not valid_structure %}<div class="alert error">Критерії профілю змінилися після створення панелі. Створіть нову панель.</div>{% endif %}
+<div class="columns"><section class="card"><h2>Експертні порівняння</h2><p class="muted small">Шкала Сааті 1/9–9. Оцінюйте, наскільки важливіший перший критерій за другий. CR має бути не більше 0,10.</p>
+{% if valid_structure %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="submit">
+{% for p in pairs %}<div class="field"><label for="{{ p.field }}">{{ p.name }}</label><input id="{{ p.field }}" name="{{ p.field }}" type="number" step="any" min="0.111111" max="9" value="{{ p.value|stringformat:'.6f' }}" class="form-control" required></div>{% endfor %}
+<button class="btn btn-primary" type="submit">Зберегти мої судження</button></form>{% endif %}</section>
+<section class="card"><h2>Учасники панелі</h2><p class="muted">Завершено: {{ submitted_count }} / {{ experts|length }}</p>
+{% for e in experts %}<div class="list-row no-link"><span><strong>{{ e.user.username }}</strong><small>{% if e.submitted_at %}Матрицю отримано{% else %}Очікує оцінювання{% endif %}</small></span><span class="pill">CR: {% if e.cr != None %}{{ e.cr|floatformat:4 }}{% else %}—{% endif %}</span></div>{% endfor %}
+{% if panel.owner_id == request.user.pk %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="invite">{% for f in invite_form %}<div class="field"><label for="{{ f.id_for_label }}">{{ f.label }}</label>{{ f }}</div>{% endfor %}<button class="btn" type="submit">Запросити викладача</button></form>{% endif %}</section></div>
+<section class="card space-top"><h2>Узагальнені ваги критеріїв</h2>
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+{% if aggregate %}<p>Узгодженість агрегованої матриці: <strong>CR = {{ aggregate.cr|floatformat:4 }}</strong></p><div class="table-wrap"><table><thead><tr><th>Критерій</th><th>Вага, %</th></tr></thead><tbody>{% for w in weights %}<tr><td>{{ w.name }}</td><td>{{ w.value|floatformat:2 }}</td></tr>{% endfor %}</tbody></table></div>
+<p class="muted small space-top">Колективні ваги є окремим дослідницьким результатом і не змінюють раніше збережені рейтинги AHP/TOPSIS/VIKOR.</p>
+{% else %}<p class="empty">Для об’єднання потрібні щонайменше дві узгоджені матриці від різних експертів.</p>{% endif %}</section>
+{% endblock %}

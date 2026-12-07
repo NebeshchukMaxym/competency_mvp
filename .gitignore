@@ -1,0 +1,18 @@
+.venv/
+__pycache__/
+*.py[cod]
+db.sqlite3
+staticfiles/
+.env
+.pytest_cache/
+
+# Backups and temporary test artifacts must never be committed.
+*.sqlite3
+stage*_test_log_*.txt
+*.log
+
+# Personal backup data; never commit or distribute.
+_local_backups/
+
+/competency_mvp/
+/migrations_backup_etap6/

@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Оцінювання {{ assessment.student.display_name }}{% endblock %}
+{% block content %}
+<a href="{% url 'dashboard' %}" class="back">← До панелі</a>
+<div class="page-heading"><div><div class="eyebrow">ОЦІНЮВАННЯ №{{ assessment.pk }} · {{ assessment.get_status_display }}</div><h1>{{ assessment.student.display_name }}</h1><p class="muted">{{ assessment.profile.name }} · {{ assessment.created_at|date:'d.m.Y H:i' }}</p></div></div>
+<section class="card editor wide"><h2>Значення критеріїв</h2>
+  <p class="muted">Введіть оцінки в межах визначених шкал. Збережено значень: {{ values_count }} з {{ criteria_count }}.</p>
+  {% if criteria_count %}<form method="post">{% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert error">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.errors %}<div class="validation">{{ field.errors }}</div>{% endif %}</div>{% endfor %}
+    <button class="btn btn-primary" type="submit">Зберегти оцінки</button>
+  </form>{% else %}<p>У профілі відсутні критерії. <a class="link" href="{% url 'profile_detail' pk=assessment.profile.pk %}">Повернутися до профілю</a>.</p>{% endif %}
+</section>
+<div class="next-step"><strong>Наступний крок: аналіз компетенцій.</strong> Після збереження оцінок викладач може порівняти студентів методами AHP, TOPSIS і VIKOR. <a class="link" href="{% url 'analysis_create' %}?group={{ assessment.student.group_id }}&amp;profile={{ assessment.profile_id }}">Перейти до аналізу →</a></div>
+{% endblock %}

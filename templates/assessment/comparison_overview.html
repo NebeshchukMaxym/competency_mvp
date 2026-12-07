@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Порівняльна аналітика{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <div class="eyebrow">ПОРІВНЯЛЬНА АНАЛІТИКА</div>
+    <h1>Порівняльна аналітика</h1>
+    <p class="muted">Перевіряйте, наскільки узгоджуються рейтинги за індексом компетенцій, TOPSIS та VIKOR, і знаходьте відмінності в порядку студентів.</p>
+  </div>
+  <div class="actions"><a href="{% url 'analysis_create' %}" class="btn btn-primary">+ Новий аналіз</a></div>
+</div>
+<section class="card space-top">
+  <div class="section-head"><h2>Збережені розрахунки</h2><span class="pill">{{ analyses|length }} останніх</span></div>
+  <p class="muted small">Виберіть аналіз. Кожен звіт базується на незмінному знімку результатів на момент розрахунку, а не на поточних оцінках.</p>
+  {% if analyses %}<div class="table-wrap space-top"><table>
+    <thead><tr><th>Аналіз</th><th>Група</th><th>Профіль</th><th>Дата</th><th>Дії</th></tr></thead>
+    <tbody>{% for item in analyses %}<tr>
+      <td><strong>№{{ item.pk }}</strong></td><td>{{ item.group.code }}</td>
+      <td>{{ item.profile.name }} · v{{ item.profile.version }}</td>
+      <td>{{ item.created_at|date:'d.m.Y H:i' }}</td>
+      <td><a class="btn btn-secondary" href="{% url 'analysis_comparison' pk=item.pk %}">Порівняти методи</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>{% else %}<div class="empty"><p>Збережених аналізів немає.</p><a href="{% url 'analysis_create' %}" class="btn btn-primary">Створити перший аналіз</a></div>{% endif %}
+</section>
+<section class="card space-top">
+  <h2>Як інтерпретувати порівняння?</h2>
+  <div class="comparison-method-list">
+    <div><strong>AHP</strong><p class="muted small">Задає ваги критеріїв і перевіряє узгодженість експертних суджень. Не формує окремого рейтингу студентів.</p></div>
+    <div><strong>TOPSIS</strong><p class="muted small">Більше значення C — ближче до ідеального рішення.</p></div>
+    <div><strong>VIKOR</strong><p class="muted small">Менше значення Q — краще місце у компромісному рейтингу; це не обов'язково єдиний прийнятний варіант.</p></div>
+  </div>
+</section>
+{% endblock %}
